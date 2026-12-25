@@ -73,10 +73,8 @@ dialog pre, pre.log { max-height: 55vh; overflow: auto; margin: 0; padding: 10px
 .find { margin: 26px auto 0; width: min(360px, 90vw); display: flex; align-items: center; gap: 10px; padding: 3px 16px; border-radius: 22px; color: var(--soft); }
 .find svg { width: 16px; height: 16px; flex: none; }
 .find input { background: none; border: 0; padding: 7px 0; }
-.pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; max-width: 1010px; margin: 46px auto 0; padding: 0 12px 16px; }
-/* Onzichtbaar regeleinde tussen twee rijen. De rijafstand zit onder de tegels. */
-.break { flex-basis: 100%; height: 0; }
-.tile { margin-bottom: 34px; position: relative; width: 128px; display: grid; justify-items: center; align-content: start; }
+.pad { display: grid; grid-template-columns: repeat(auto-fit, 128px); justify-content: center; gap: 34px 14px; max-width: 1010px; margin: 46px auto 0; padding: 0 12px 50px; }
+.tile { position: relative; width: 128px; display: grid; justify-items: center; align-content: start; }
 .tile .open { display: grid; justify-items: center; gap: 10px; font-size: 13.5px; font-weight: 500; width: 100%; text-align: center; }
 .tile .label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .art { position: relative; width: 88px; height: 88px; border-radius: 22px; display: grid; place-items: center; color: #fff; box-shadow: var(--shade), inset 0 1px 0 rgba(255, 255, 255, .35); overflow: hidden; font-size: 38px; font-weight: 300; transition: transform .15s; }
@@ -115,8 +113,8 @@ details[open] summary { margin-bottom: 8px; }
   .right .via button { width: 26px; height: 26px; }
   .right .segment button { padding-left: 8px; padding-right: 8px; }
   .right .icon { width: 30px; }
-  .pad { column-gap: 4px; margin-top: 30px; }
-  .tile { width: 92px; margin-bottom: 24px; }
+  .pad { grid-template-columns: repeat(auto-fit, 92px); gap: 24px 4px; margin-top: 30px; }
+  .tile { width: 92px; }
   .art { width: 68px; height: 68px; border-radius: 17px; font-size: 30px; }
   .badge { right: 4px; }
   .art.picture img { padding: 12px; }
