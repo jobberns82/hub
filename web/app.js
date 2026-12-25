@@ -5,6 +5,8 @@ let session, data = { tiles: [], host: "" }, editing = false, dragging = false, 
 const PATHS = {
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.500s-1.2 6.200-3.6 8.500c-2.4-2.300-3.6-5.200-3.6-8.500s1.200-6.200 3.600-8.500z"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   logout: '<path d="M10 5H5v14h5M14 8l4 4-4 4M9 12h9"/>',
@@ -96,9 +98,26 @@ function art(tile) {
   return box;
 }
 
-// Open je Hub via een thuisadres, dan openen de tegels lokaal; anders via het domein.
+// Begint op Lokaal als je Hub via een thuisadres opent, anders op Domein. Je keuze blijft per adres bewaard.
 const atHome = () => /^(localhost|\[::1\]|[^.]+|.+\.(local|lan)|10\.[\d.]+|127\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+)$/.test(location.hostname);
-const address = (tile) => (atHome() ? tile.href || tile.url : tile.url || tile.href);
+let via = atHome() ? "lokaal" : "domein";
+try { via = localStorage.getItem("hub-via") || via; } catch (e) { /* geen opslag */ }
+// Ontbreekt een adres, dan het adres dat er wel is.
+const address = (tile) => (via === "lokaal" ? tile.href || tile.url : tile.url || tile.href);
+
+function viaSwitch() {
+  const box = h("span", { class: "via" });
+  const set = (value) => {
+    via = value;
+    try { localStorage.setItem("hub-via", value); } catch (e) { /* geen opslag */ }
+    fill();
+    draw();
+  };
+  const fill = () => box.replaceChildren(...[["lokaal", "home", "Lokaal openen"], ["domein", "globe", "Via domein openen"]].map(([value, name, label]) =>
+    h("button", { type: "button", class: via === value ? "active" : "", title: label, "aria-label": label, "aria-pressed": String(via === value), onclick: () => set(value) }, icon(name))));
+  fill();
+  return box;
+}
 const external = { target: "_blank", rel: "noopener noreferrer" };
 
 function tileNode(tile) {
@@ -209,7 +228,7 @@ function board() {
   query = h("input", { type: "search", placeholder: "Zoeken", "aria-label": "Zoeken", autocomplete: "off", oninput: () => { chosen = 0; draw(); }, onkeydown: keys });
   const pencil = h("button", { type: "button", class: "icon", title: "Tegels bewerken", onclick: () => { editing = !editing; pencil.classList.toggle("active", editing); draw(); } }, icon("pencil"));
   root.replaceChildren(
-    h("div", { class: "top" }, brand(), h("div", { class: "right" }, themeSwitch(), pencil,
+    h("div", { class: "top" }, brand(), h("div", { class: "right" }, viaSwitch(), themeSwitch(), pencil,
       h("button", { type: "button", class: "icon", title: "Instellingen", onclick: settingsDialog }, icon("gear")),
       h("button", { type: "button", class: "icon", title: "Uitloggen", onclick: async () => { await api("api/logout", {}); start(); } }, icon("logout")))),
     h("div", { class: "hero" }, title, when),

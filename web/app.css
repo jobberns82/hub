@@ -61,6 +61,11 @@ dialog pre, pre.log { max-height: 55vh; overflow: auto; margin: 0; padding: 10px
 .brand img { width: 34px; height: 34px; }
 .right { display: flex; gap: 6px; align-items: center; }
 .right .segment { margin-right: 6px; }
+.right .via { display: inline-flex; gap: 2px; margin-right: 8px; }
+.right .via button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .35; cursor: pointer; }
+.right .via button:hover { opacity: .7; }
+.right .via button.active { opacity: .85; background: rgba(125, 135, 165, .14); }
+.right .via svg { width: 15px; height: 15px; }
 .icon.active { background: var(--accent); color: #fff; }
 .hero { text-align: center; margin-top: 18px; padding: 0 16px; }
 .hero h1 { font-size: clamp(28px, 6vw, 40px); font-weight: 300; letter-spacing: -.02em; }
@@ -103,6 +108,11 @@ details[open] summary { margin-bottom: 8px; }
   .gap::before { width: 68px; height: 68px; border-radius: 17px; }
   .top { padding: 12px 12px; }
   .right .segment { margin-right: 0; }
+  .right { gap: 2px; }
+  .right .via { margin-right: 0; gap: 0; }
+  .right .via button { width: 26px; height: 26px; }
+  .right .segment button { padding-left: 8px; padding-right: 8px; }
+  .right .icon { width: 30px; }
   .pad { gap: 24px 4px; margin-top: 30px; }
   .tile { width: 92px; }
   .art { width: 68px; height: 68px; border-radius: 17px; font-size: 30px; }
@@ -112,3 +122,8 @@ details[open] summary { margin-bottom: 8px; }
 /* Een iPhone zoomt in op een veld met kleinere letters dan 16 px. */
 @media (pointer: coarse) { input, select, label.field > input, label.field > select { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@media (max-width: 380px) {
+  .right .icon { width: 26px; }
+  .right .via button { width: 24px; }
+}
