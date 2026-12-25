@@ -12,17 +12,6 @@ def data_dir():
     return Path(os.environ.get("HUB_DATA", "/data"))
 
 
-def glassos_dir():
-    return Path(os.environ.get("HUB_GLASSOS", "/glassos"))
-
-
-def read_json(path, default):
-    try:
-        return json.loads(path.read_text())
-    except (OSError, ValueError):
-        return default
-
-
 def load():
     path = data_dir() / "hub.json"
     if not path.exists():

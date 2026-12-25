@@ -90,10 +90,10 @@ const COLORS = [["#7b6cf6", "#4f46c8"], ["#56b4f7", "#2f7fd6"], ["#f7a14c", "#e0
 function art(tile) {
   const [a, b] = COLORS[[...tile.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % COLORS.length];
   const box = h("div", { class: "art", style: `background:linear-gradient(160deg,${a},${b})` }, h("span", {}, (tile.title[0] || "?").toUpperCase()));
-  const image = h("img", { alt: "", hidden: true, src: `api/icon?id=${encodeURIComponent(tile.id)}&v=${tile.logo || tile.shared_logo}-${encodeURIComponent(tile.href + tile.url)}` });
+  const image = h("img", { alt: "", hidden: true, src: `api/icon?id=${encodeURIComponent(tile.id)}&v=${tile.logo}` });
   image.addEventListener("load", () => { image.hidden = false; box.classList.add("picture"); });
   image.addEventListener("error", () => image.remove());
-  box.append(image);
+  if (tile.logo) box.append(image);
   return box;
 }
 
@@ -113,7 +113,7 @@ function tileNode(tile) {
 }
 
 let pad, query;
-const found = () => data.tiles.filter((t) => !t.hidden && t.title.toLowerCase().includes(query.value.trim().toLowerCase()));
+const found = () => data.tiles.filter((t) => t.title.toLowerCase().includes(query.value.trim().toLowerCase()));
 
 function draw() {
   const list = found();
@@ -177,8 +177,8 @@ const read = (file) => new Promise((done, fail) => { const r = new FileReader();
 function tileDialog(tile) {
   const [titleRow, title] = field("Naam", { value: tile?.title || "", required: true, maxlength: 60 });
   const [urlRow, url] = field("Adres met domein", { value: tile?.url || "", placeholder: "https://naam.jouwdomein.nl", inputmode: "url", autocapitalize: "off" });
-  const [localRow, local] = field("Lokaal: poort of adres", { value: tile?.local || "", placeholder: "8096", autocapitalize: "off" });
-  const [logoRow, logo] = field("Eigen logo (niet verplicht)", { type: "file", accept: "image/*" });
+  const [localRow, local] = field("Poort voor thuis", { value: tile?.local || "", placeholder: "8096", inputmode: "numeric", autocapitalize: "off" });
+  const [logoRow, logo] = field("Logo (niet verplicht)", { type: "file", accept: "image/*" });
   const error = h("div", { class: "error" });
   const save = async (event) => {
     event.preventDefault();
@@ -192,7 +192,7 @@ function tileDialog(tile) {
   const remove = async () => { try { await api("api/tile/remove", { id: tile.id }); box.close(); await refresh(); } catch (e) { error.textContent = e.message; } };
   const box = dialog(h("form", { onsubmit: save }, h("h2", {}, tile ? tile.title : "Nieuwe link"), titleRow, urlRow, localRow, logoRow, error,
     h("div", { class: "actions" },
-      tile ? h("button", { type: "button", class: "btn left", onclick: remove }, tile.source === "glassos" ? "Verbergen" : "Verwijderen") : null,
+      tile ? h("button", { type: "button", class: "btn left", onclick: remove }, "Verwijderen") : null,
       h("button", { type: "button", class: "btn", onclick: () => box.close() }, "Annuleren"),
       h("button", { type: "submit", class: "btn primary" }, "Opslaan"))));
 }
@@ -203,11 +203,6 @@ function settingsDialog() {
   const [oldRow, old] = field("Huidig wachtwoord", { type: "password", autocomplete: "current-password" });
   const [newRow, fresh] = field("Nieuw wachtwoord", { type: "password", autocomplete: "new-password" });
   const error = h("div", { class: "error" });
-  const hidden = data.tiles.filter((t) => t.hidden).map((t) => {
-    const row = h("div", { class: "row" }, h("span", { class: "grow" }, t.title),
-      h("button", { type: "button", class: "btn", onclick: async () => { await api("api/tile/show", { id: t.id }); row.remove(); await refresh(); } }, "Tonen"));
-    return row;
-  });
   const save = async (event) => {
     event.preventDefault();
     try {
@@ -217,7 +212,6 @@ function settingsDialog() {
   };
   const box = dialog(h("form", { onsubmit: save }, h("h2", {}, "Instellingen"), nameRow, hostRow,
     h("details", {}, h("summary", {}, "Wachtwoord wijzigen"), h("div", { class: "stack" }, oldRow, newRow)),
-    hidden.length ? h("details", {}, h("summary", {}, "Verborgen apps"), h("div", { class: "stack" }, hidden)) : null,
     error,
     h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => box.close() }, "Annuleren"),
       h("button", { type: "submit", class: "btn primary" }, "Opslaan"))));

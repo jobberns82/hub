@@ -88,8 +88,6 @@ dialog { width: min(420px, 94vw); }
 dialog h2 { font-size: 15px; }
 dialog .actions .left { margin-right: auto; }
 .error { color: var(--red); font-size: 12px; min-height: 0; }
-.row { display: flex; align-items: center; gap: 10px; }
-.row .grow { flex: 1; min-width: 0; }
 details summary { cursor: pointer; color: var(--soft); }
 details[open] summary { margin-bottom: 8px; }
 @media (max-width: 560px) {

@@ -1,3 +1,4 @@
+import base64
 import json
 import sys
 import threading
@@ -8,18 +9,12 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from hub import auth, icons, server  # noqa: E402
+from hub import auth, server  # noqa: E402
 
 
 @pytest.fixture
 def hub(tmp_path, monkeypatch):
-    (tmp_path / "glassos").mkdir()
-    (tmp_path / "glassos" / "apps.json").write_text(json.dumps({"apps": [
-        {"name": "files", "title": "Files", "url": "https://files.example.nl", "port": 8080, "logo": 0},
-        {"name": "hub", "title": "Hub", "url": "", "port": 7575, "logo": 0}]}))
     monkeypatch.setenv("HUB_DATA", str(tmp_path / "data"))
-    monkeypatch.setenv("HUB_GLASSOS", str(tmp_path / "glassos"))
-    monkeypatch.setattr(icons, "fetch", lambda url: (None, url))
     auth._fails.clear()
     web = server.create(0)
     threading.Thread(target=web.serve_forever, daemon=True).start()
@@ -56,17 +51,19 @@ def test_setup_alleen_thuis(hub):
     assert hub("/api/setup", {"password": "nog-een-keer-123"})[0] == 409
 
 
-def test_tegels_uit_glassos_en_eigen(hub):
+def test_tegels_en_logo(hub):
     assert hub("/api/tiles")[0] == 401
     setup(hub)
-    tiles = hub("/api/tiles")[1]["tiles"]
-    assert [(t["title"], t["url"], t["href"]) for t in tiles] == [("Files", "https://files.example.nl", "http://127.0.0.1:8080")]
-    status, made = hub("/api/tile", {"title": "Router", "local": "192.168.1.1", "url": ""})
+    assert hub("/api/tiles")[1]["tiles"] == []
+    logo = base64.b64encode(b"\x89PNGlogo").decode()
+    status, made = hub("/api/tile", {"title": "Files", "local": "8080", "url": "files.example.nl", "logo": logo})
     assert status == 200
+    tile = hub("/api/tiles")[1]["tiles"][0]
+    assert (tile["url"], tile["href"], bool(tile["logo"])) == ("https://files.example.nl", "http://127.0.0.1:8080", True)
     assert hub("/api/tile", {"title": "Fout", "url": "javascript:alert(1)"})[0] == 400
-    assert hub("/api/tile/remove", {"id": "g:files"})[0] == 200
-    assert [(t["title"], t["hidden"]) for t in hub("/api/tiles")[1]["tiles"]] == [("Files", True), ("Router", False)]
+    assert hub("/api/tile", {"title": "Leeg"})[0] == 400
     assert hub("/api/tile/remove", {"id": made["id"]})[0] == 200
+    assert hub("/api/tiles")[1]["tiles"] == []
 
 
 def test_rem_op_gokken(hub):

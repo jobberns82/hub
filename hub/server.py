@@ -110,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def icon(self, key):
         tile = next((t for t in tiles.overview() if t["id"] == key), None)
-        found = icons.get(tile) if tile else None
+        found = icons.get(key) if tile and tile["logo"] else None
         if not found:
             raise Fout("Geen logo", 404)
         self.send(200, found, icons.kind(found) or "application/octet-stream",
@@ -209,13 +209,11 @@ class Handler(BaseHTTPRequestHandler):
             key = tiles.save(key, data.get("title", ""), data.get("url", ""), data.get("local", ""))
             if raw:
                 icons.save(key, raw)
-                tiles.change(key, logo=int(time.time()))
+                tiles.set_logo(key, int(time.time()))
             return self.json({"id": key})
         if path == "/api/tile/remove":
             tiles.remove(key)
-            return self.json({})
-        if path == "/api/tile/show":
-            tiles.change(key, hidden=False)
+            icons.remove(key)
             return self.json({})
         if path == "/api/settings":
             return self.settings(data)
