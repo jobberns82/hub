@@ -1,0 +1,10 @@
+services:
+  hub:
+    image: ghcr.io/jobberns82/hub:latest
+    container_name: hub
+    ports:
+      - "7575:7575"
+    volumes:
+      - ${APPDATA}/hub:/data
+      - /var/lib/glassos/hub:/glassos:ro
+    restart: unless-stopped
