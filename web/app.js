@@ -164,7 +164,7 @@ function drag(start, node) {
     const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".movable");
     if (!over || over === node || !pad.contains(over) || over.getAnimations().length) return;
     const list = tiles();
-    slide(() => (list.indexOf(node) < list.indexOf(over) ? over.after(node) : over.before(node)));
+    slide(() => { if (list.indexOf(node) < list.indexOf(over)) over.after(node); else over.before(node); balance(); });
   };
   const stop = async (event) => {
     if (event.pointerId !== start.pointerId) return;
@@ -202,7 +202,25 @@ function draw() {
       h("div", { class: "art glass" }, icon("plus")), h("span", { class: "label" }, "Toevoegen"))));
   }
   pad.replaceChildren(...nodes);
+  balance();
 }
+
+// Verdeelt de tegels zo over de rijen dat die hooguit één app verschillen.
+function balance() {
+  pad.querySelectorAll(".break").forEach((b) => b.remove());
+  const tiles = [...pad.children];
+  if (!tiles.length) return;
+  const style = getComputedStyle(pad), gap = parseFloat(style.columnGap);
+  const width = pad.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const fit = Math.max(1, Math.floor((width + gap) / (tiles[0].offsetWidth + gap)));
+  const rows = Math.ceil(tiles.length / fit), size = Math.floor(tiles.length / rows);
+  let longer = tiles.length % rows, next = 0;
+  for (let row = 1; row < rows; row++) {
+    next += size + (longer-- > 0 ? 1 : 0);
+    tiles[next].before(h("i", { class: "break" }));
+  }
+}
+addEventListener("resize", () => { if (pad?.isConnected && !dragging) balance(); });
 
 async function refresh() {
   if (dragging) return;
