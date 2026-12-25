@@ -1,9 +1,8 @@
 "use strict";
 const root = document.getElementById("root");
-let session, data = { tiles: [], host: "" }, editing = false, chosen = 0, timer;
+let session, data = { tiles: [], host: "" }, editing = false, dragging = false, chosen = 0, timer;
 
 const PATHS = {
-  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
@@ -90,26 +89,86 @@ const COLORS = [["#7b6cf6", "#4f46c8"], ["#56b4f7", "#2f7fd6"], ["#f7a14c", "#e0
 function art(tile) {
   const [a, b] = COLORS[[...tile.title].reduce((sum, c) => sum + c.charCodeAt(0), 0) % COLORS.length];
   const box = h("div", { class: "art", style: `background:linear-gradient(160deg,${a},${b})` }, h("span", {}, (tile.title[0] || "?").toUpperCase()));
-  const image = h("img", { alt: "", hidden: true, src: `api/icon?id=${encodeURIComponent(tile.id)}&v=${tile.logo}` });
+  const image = h("img", { alt: "", hidden: true, draggable: "false", src: `api/icon?id=${encodeURIComponent(tile.id)}&v=${tile.logo}` });
   image.addEventListener("load", () => { image.hidden = false; box.classList.add("picture"); });
   image.addEventListener("error", () => image.remove());
   if (tile.logo) box.append(image);
   return box;
 }
 
-const address = (tile) => tile.url || tile.href;
+// Open je Hub via een thuisadres, dan openen de tegels lokaal; anders via het domein.
+const atHome = () => /^(localhost|\[::1\]|[^.]+|.+\.(local|lan)|10\.[\d.]+|127\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+)$/.test(location.hostname);
+const address = (tile) => (atHome() ? tile.href || tile.url : tile.url || tile.href);
 const external = { target: "_blank", rel: "noopener noreferrer" };
 
 function tileNode(tile) {
   const inside = [art(tile), h("span", { class: "label" }, tile.title)];
   if (editing) {
-    return h("div", { class: "tile" }, h("button", { type: "button", class: "open", title: `${tile.title} bewerken`, onclick: () => tileDialog(tile) }, inside),
+    const node = h("div", { class: "tile movable", "data-id": tile.id }, h("button", { type: "button", class: "open", title: `${tile.title}: klik om te bewerken, sleep om te verplaatsen`, onclick: () => tileDialog(tile) }, inside),
       h("span", { class: "badge", "aria-hidden": "true" }, icon("pencil")));
+    node.addEventListener("pointerdown", (event) => drag(event, node));
+    return node;
   }
   return h("div", { class: "tile" },
     address(tile) ? h("a", { class: "open", href: address(tile), title: address(tile), ...external }, inside)
-      : h("button", { type: "button", class: "open", title: "Nog geen adres", onclick: () => tileDialog(tile) }, inside),
-    tile.url && tile.href ? h("a", { class: "badge", href: tile.href, title: "Lokaal openen", "aria-label": `${tile.title} lokaal openen`, ...external }, icon("home")) : null);
+      : h("button", { type: "button", class: "open", title: "Nog geen adres", onclick: () => tileDialog(tile) }, inside));
+}
+
+// Slepen: de tegel komt los en volgt de muis of vinger, de andere schuiven opzij.
+function drag(start, node) {
+  if (start.button !== 0 || query.value.trim()) return;
+  const box = node.getBoundingClientRect(), dx = start.clientX - box.left, dy = start.clientY - box.top;
+  let ghost;
+  const tiles = () => [...pad.querySelectorAll(".movable")];
+
+  const slide = (change) => {
+    const before = new Map(tiles().map((t) => [t, t.getBoundingClientRect()]));
+    change();
+    for (const [t, old] of before) {
+      const now = t.getBoundingClientRect();
+      if (old.left !== now.left || old.top !== now.top) t.animate([{ transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)` }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+    }
+  };
+  const move = (event) => {
+    if (event.pointerId !== start.pointerId) return;
+    if (!ghost) {
+      if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 6) return;
+      dragging = true;
+      ghost = node.cloneNode(true);
+      ghost.classList.add("ghost");
+      ghost.style.width = `${box.width}px`;
+      document.body.append(ghost);
+      node.classList.add("gap");
+    }
+    ghost.style.left = `${event.clientX - dx}px`;
+    ghost.style.top = `${event.clientY - dy}px`;
+    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".movable");
+    if (!over || over === node || !pad.contains(over) || over.getAnimations().length) return;
+    const list = tiles();
+    slide(() => (list.indexOf(node) < list.indexOf(over) ? over.after(node) : over.before(node)));
+  };
+  const stop = async (event) => {
+    if (event.pointerId !== start.pointerId) return;
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", stop);
+    removeEventListener("pointercancel", stop);
+    if (!ghost) return;
+    // De klik die op het loslaten volgt mag niet het bewerkvenster openen.
+    const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
+    addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => removeEventListener("click", swallow, true), 50);
+    const end = node.getBoundingClientRect();
+    await ghost.animate([{ left: ghost.style.left, top: ghost.style.top }, { left: `${end.left}px`, top: `${end.top}px` }], { duration: 160, easing: "ease-out", fill: "forwards" }).finished;
+    ghost.remove();
+    node.classList.remove("gap");
+    const ids = tiles().map((t) => t.dataset.id);
+    data.tiles.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    try { await api("api/order", { ids }); }
+    finally { dragging = false; draw(); }
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", stop);
+  addEventListener("pointercancel", stop);
 }
 
 let pad, query;
@@ -127,7 +186,9 @@ function draw() {
 }
 
 async function refresh() {
+  if (dragging) return;
   const fresh = await api("api/tiles");
+  if (dragging) return;
   const changed = JSON.stringify(fresh) !== JSON.stringify(data);
   data = fresh;
   if (changed) draw();

@@ -92,7 +92,15 @@ dialog .actions .left { margin-right: auto; }
 .error { color: var(--red); font-size: 12px; min-height: 0; }
 details summary { cursor: pointer; color: var(--soft); }
 details[open] summary { margin-bottom: 8px; }
+.movable { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.movable .open { cursor: grab; }
+.gap > * { visibility: hidden; }
+.gap::before { content: ""; position: absolute; top: 0; left: 50%; width: 88px; height: 88px; transform: translateX(-50%); border-radius: 22px; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ghost { position: fixed; z-index: 20; pointer-events: none; }
+.ghost .art { transform: scale(1.14) rotate(-3deg); box-shadow: 0 18px 36px rgba(0, 0, 0, .28); }
+.ghost .label, .ghost .badge { opacity: 0; }
 @media (max-width: 560px) {
+  .gap::before { width: 68px; height: 68px; border-radius: 17px; }
   .top { padding: 12px 12px; }
   .right .segment { margin-right: 0; }
   .pad { gap: 24px 4px; margin-top: 30px; }

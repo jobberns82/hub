@@ -9,6 +9,7 @@ Startpagina voor je eigen apps, in de stijl van glassOS.
 
 ## Werking
 - Je voegt zelf tegels toe: naam, adres met domein, poort voor thuis en eventueel een logo.
-- Een tegel opent het adres met domein; het huisje opent het lokale adres.
+- Open je Hub via het IP-adres, dan openen de tegels lokaal; via je domein openen ze het domein.
+- Met het potlood aan bewerk je tegels en versleep je ze in een andere volgorde.
 - Na vijf foute pogingen is inloggen een kwartier geblokkeerd.
 - Wachtwoord vergeten: verwijder `hub.json` in de datamap van Hub en stel opnieuw in via het lokale adres.

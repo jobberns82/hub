@@ -84,3 +84,11 @@ def test_wachtwoord_wijzigen_logt_anderen_uit(hub):
     old = hub.jar["hub"]
     assert hub("/api/settings", {"old": "lang-genoeg-123", "password": "nieuw-wachtwoord-9", "name": "T", "host": "10.0.0.2"})[0] == 200
     assert not auth.valid(old) and auth.valid(hub.jar["hub"])
+
+
+def test_volgorde(hub):
+    setup(hub)
+    a, b, c = [hub("/api/tile", {"title": n, "local": "80"})[1]["id"] for n in "ABC"]
+    assert hub("/api/order", {"ids": [c, a, "onbekend", b]})[0] == 200
+    hub("/api/tile", {"title": "0-nieuw", "local": "81"})
+    assert [t["title"] for t in hub("/api/tiles")[1]["tiles"]] == ["C", "A", "B", "0-nieuw"]

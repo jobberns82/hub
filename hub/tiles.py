@@ -53,7 +53,17 @@ def overview(data=None):
     found = [{"id": key, "title": t["title"], "url": t["url"], "local": t["local"],
               "href": local_url(t["local"], host), "logo": t.get("logo", 0)}
              for key, t in data.get("tiles", {}).items()]
-    return sorted(found, key=lambda t: t["title"].lower())
+    # Jouw volgorde eerst; nieuwe tegels daarachter op naam.
+    place = {key: i for i, key in enumerate(data.get("order", []))}
+    return sorted(found, key=lambda t: (place.get(t["id"], len(place)), t["title"].lower()))
+
+
+def set_order(wanted):
+    with store.lock:
+        data = store.load()
+        known = data.get("tiles", {})
+        data["order"] = [k for k in dict.fromkeys(map(str, wanted)) if k in known]
+        store.save(data)
 
 
 def save(key, title, url, local):

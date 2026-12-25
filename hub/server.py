@@ -215,6 +215,12 @@ class Handler(BaseHTTPRequestHandler):
             tiles.remove(key)
             icons.remove(key)
             return self.json({})
+        if path == "/api/order":
+            ids = data.get("ids")
+            if not isinstance(ids, list):
+                raise Fout("Ongeldig verzoek")
+            tiles.set_order(ids)
+            return self.json({})
         if path == "/api/settings":
             return self.settings(data)
         raise Fout("Niet gevonden", 404)
