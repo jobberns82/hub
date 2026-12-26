@@ -128,16 +128,17 @@ details[open] summary { margin-bottom: 8px; }
   .right .via button { width: 24px; }
 }
 
-/* Telefoon: drie tegels per rij, samen precies zo breed als de zoekbalk. */
+/* Telefoon: vier tegels per rij, samen precies zo breed als de zoekbalk. */
 @media (max-width: 560px) {
   .top { padding: 12px 14px; }
   .find, .pad { width: min(420px, 100% - 28px); margin-left: auto; margin-right: auto; }
-  .pad { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; padding-left: 0; padding-right: 0; }
+  .pad { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; padding-left: 0; padding-right: 0; }
   .tile { width: auto; }
   .art, .gap::before { width: 100%; height: auto; aspect-ratio: 1; border-radius: 24%; }
-  .art { font-size: 40px; }
+  .art { font-size: 32px; }
+  .tile .label { font-size: 12px; max-width: calc(100% + 10px); }
   .art.picture img { padding: 18%; }
-  .add .art svg { width: 34px; height: 34px; }
+  .add .art svg { width: 28px; height: 28px; }
   .badge { right: -4px; }
 }
 
